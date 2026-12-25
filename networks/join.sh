@@ -27,7 +27,7 @@ start) build
     if [ -f "$WORK/$id.pid" ] && kill -0 "$(cat "$WORK/$id.pid")" 2>/dev/null; then echo "$id: already running"; continue; fi
     extra=(); [ -z "${STATS_NAME:-}" ] || extra=(--ethstats "$STATS_NAME-$id:public@stats.xdcindia.com:443")
     nohup "$X" --override.genesis "$net/genesis.json" --networkid "$id" --bootnodes "$(cat "$net/bootnodes.txt")" \
-      --datadir "$WORK/data-$id" --syncmode full --port 3${n}0 --authrpc.port $((9000 + n)) \
+      --datadir "$WORK/data-$id" --syncmode full --nat none --port 3${n}0 --authrpc.port $((9000 + n)) \
       --http --http.port $((8000 + n)) --cache 512 --ipcdisable ${extra[@]+"${extra[@]}"} >>"$WORK/$id.log" 2>&1 &
     echo $! >"$WORK/$id.pid"; echo "$id: started, log $WORK/$id.log"
   done ;;

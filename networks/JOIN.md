@@ -49,7 +49,7 @@ ID=20252    # or 20258, 20260
 NET=../xone-hash-sig-follower/networks/$ID
 ./target/release/xone --override.genesis $NET/genesis.json --networkid $ID \
   --bootnodes "$(cat $NET/bootnodes.txt)" --datadir ./data-$ID --syncmode full \
-  --port 3$((ID % 1000))0 --authrpc.port $((9000 + ID % 1000)) \
+  --nat none --port 3$((ID % 1000))0 --authrpc.port $((9000 + ID % 1000)) \
   --http --http.port $((8000 + ID % 1000)) --cache 512 --ipcdisable
 ```
 
