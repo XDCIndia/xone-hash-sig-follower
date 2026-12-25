@@ -16,6 +16,18 @@ curl -s -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":1,"method"
 
 If the shared host shows another IP in your Tailscale app, use that IP in place of `100.76.192.104` in the commands below.
 
+## Quick way
+
+After step 1, from your clone of this repository (needs git, curl, jq, clang and [rustup](https://rustup.rs); the first build takes about 5 to 10 minutes):
+
+```sh
+networks/join.sh start     # builds, then starts all three; or name one: start 20258
+networks/join.sh check     # your block, the network's block, and whether the hashes match
+networks/join.sh stop
+```
+
+`STATS_NAME=<your-node-name> networks/join.sh start` also shows your nodes on [SkyNet](https://skynet.xdcindia.com), a public dashboard. Steps 2 to 4 do the same by hand.
+
 ## 2. Build xOne
 
 You need git, a C compiler, clang and [rustup](https://rustup.rs) (`ops/check-build-deps.sh` in xone-rs lists what is missing on Linux). The right Rust version installs by itself. Run this next to your clone of this repository:
