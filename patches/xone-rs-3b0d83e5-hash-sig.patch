@@ -1,3 +1,15 @@
+diff --git a/bin/xone/src/cmd/mod.rs b/bin/xone/src/cmd/mod.rs
+index dcb4d9f..99bf481 100644
+--- a/bin/xone/src/cmd/mod.rs
++++ b/bin/xone/src/cmd/mod.rs
+@@ -171,6 +171,7 @@ fn open_datadir(
+ ) -> Result<xone_node::services::core::Core, String> {
+     let (marker, spec, genesis) =
+         xone_node::datadir::prepare_chain(cfg).map_err(|e| e.to_string())?;
++    xone_node::services::activate_pq_limits(&spec)?;
+     let store = cfg.datadir.join("xone");
+     match xone_node::autocompact::maybe_at_start(
+         &store,
 diff --git a/bin/xone/src/cmd/pq_profile_audit.rs b/bin/xone/src/cmd/pq_profile_audit.rs
 new file mode 100644
 index 0000000..7f654b5
@@ -103,6 +115,45 @@ index 7d0b970..13d8bda 100644
      };
      for (i, k) in keys.iter().enumerate() {
          let Some(pop) = &k.pop else {
+diff --git a/crates/xone-chainspec/tests/pq_profile.rs b/crates/xone-chainspec/tests/pq_profile.rs
+index b1974a5..96ded54 100644
+--- a/crates/xone-chainspec/tests/pq_profile.rs
++++ b/crates/xone-chainspec/tests/pq_profile.rs
+@@ -49,6 +49,11 @@ fn proof(
+         PqPair::EcdsaFalcon1024 => {
+             Box::new(xone_pq_profile::keys::Falcon1024Key::from_seed(&[i; 32]))
+         }
++        PqPair::EcdsaSlhDsa128s => {
++            let mut s = [0; 48];
++            s[..32].fill(i);
++            Box::new(xone_pq_profile::keys::SlhDsaKey::from_seeds(&s))
++        }
+     };
+     let pop = xone_pq_profile::pop::sign_pop(&*key, chain_id, profile_id, &owner).unwrap();
+     (key.public_key(), pop)
+@@ -453,15 +458,21 @@ fn pair_sizes_are_pinned() {
+         PqPair::EcdsaFalcon1024.sizes(),
+         xone_pq_profile::pair::PqPair::EcdsaFalcon1024.sizes()
+     );
++    assert_eq!(PqPair::EcdsaSlhDsa128s.sizes(), (32, 7_856));
++    assert_eq!(
++        PqPair::EcdsaSlhDsa128s.sizes(),
++        xone_pq_profile::pair::PqPair::EcdsaSlhDsa128s.sizes()
++    );
+ }
+ 
+ /// Every pair of the row (the name keeps the two-pair history of these tests).
+-fn both() -> [(&'static str, PqPair); 4] {
++fn both() -> [(&'static str, PqPair); 5] {
+     [
+         ("ecdsa+leanxmss", PqPair::EcdsaLeanXmss),
+         ("ecdsa+mldsa65", PqPair::EcdsaMlDsa65),
+         ("ecdsa+falcon512", PqPair::EcdsaFalcon512),
+         ("ecdsa+falcon1024", PqPair::EcdsaFalcon1024),
++        ("ecdsa+slhdsa128s", PqPair::EcdsaSlhDsa128s),
+     ]
+ }
+ 
 diff --git a/crates/xone-consensus/src/v2/pq_metrics.rs b/crates/xone-consensus/src/v2/pq_metrics.rs
 index 59e2061..5e768f3 100644
 --- a/crates/xone-consensus/src/v2/pq_metrics.rs
@@ -172,6 +223,88 @@ index ea4fe65..d45613c 100644
          _ => Err(bad("the key file's algorithm is not the profile's pair")),
      }
  }
+diff --git a/crates/xone-consensus/tests/pq_profile_sign.rs b/crates/xone-consensus/tests/pq_profile_sign.rs
+index 4616291..afc9d3a 100644
+--- a/crates/xone-consensus/tests/pq_profile_sign.rs
++++ b/crates/xone-consensus/tests/pq_profile_sign.rs
+@@ -49,12 +49,13 @@ use xone_primitives::{
+ };
+ use xone_signer::remote::{FencingToken, Refusal as RemoteRefusal, RemoteSigner, SignRequest};
+ 
+-const PAIRS: [PqPair; 5] = [
++const PAIRS: [PqPair; 6] = [
+     PqPair::EcdsaLeanXmss,
+     PqPair::EcdsaLeanXmss160,
+     PqPair::EcdsaMlDsa65,
+     PqPair::EcdsaFalcon512,
+     PqPair::EcdsaFalcon1024,
++    PqPair::EcdsaSlhDsa128s,
+ ];
+ /// The vote of this round is leaf 1; a leanXMSS key covers the leaves of four rounds.
+ const ORIGIN: u64 = 1_800;
+@@ -171,6 +172,11 @@ fn pq_key(pair: PqPair, i: usize) -> Box<dyn PqSigningKey + Send> {
+         PqPair::EcdsaMlDsa65 => Box::new(MlDsaKey::from_seed(&seed)),
+         PqPair::EcdsaFalcon512 => Box::new(FalconKey::from_seed(&seed)),
+         PqPair::EcdsaFalcon1024 => Box::new(Falcon1024Key::from_seed(&seed)),
++        PqPair::EcdsaSlhDsa128s => {
++            let mut s = [0; 48];
++            s[..32].copy_from_slice(&seed);
++            Box::new(xone_pq_profile::keys::SlhDsaKey::from_seeds(&s))
++        }
+     }
+ }
+ 
+diff --git a/crates/xone-consensus/tests/pq_profile_verify.rs b/crates/xone-consensus/tests/pq_profile_verify.rs
+index 22f41bf..9d17e26 100644
+--- a/crates/xone-consensus/tests/pq_profile_verify.rs
++++ b/crates/xone-consensus/tests/pq_profile_verify.rs
+@@ -81,6 +81,11 @@ fn build(pair: PqPair, n: usize) -> Net {
+             PqPair::EcdsaMlDsa65 => Box::new(MlDsaKey::from_seed(&seed)),
+             PqPair::EcdsaFalcon512 => Box::new(FalconKey::from_seed(&seed)),
+             PqPair::EcdsaFalcon1024 => Box::new(Falcon1024Key::from_seed(&seed)),
++            PqPair::EcdsaSlhDsa128s => {
++                let mut s = [0; 48];
++                s[..32].copy_from_slice(&seed);
++                Box::new(xone_pq_profile::keys::SlhDsaKey::from_seeds(&s))
++            }
+         };
+         let address = address_of(&k);
+         keys.push(PqKeyRow {
+@@ -905,6 +910,11 @@ fn build_for_header(pair: PqPair, origin: u64, last: u64, n: usize) -> Net {
+             PqPair::EcdsaMlDsa65 => Box::new(MlDsaKey::from_seed(&seed)),
+             PqPair::EcdsaFalcon512 => Box::new(FalconKey::from_seed(&seed)),
+             PqPair::EcdsaFalcon1024 => Box::new(Falcon1024Key::from_seed(&seed)),
++            PqPair::EcdsaSlhDsa128s => {
++                let mut s = [0; 48];
++                s[..32].copy_from_slice(&seed);
++                Box::new(xone_pq_profile::keys::SlhDsaKey::from_seeds(&s))
++            }
+         };
+         let address = address_of(&k);
+         keys.push(PqKeyRow {
+@@ -1434,6 +1444,7 @@ fn verify_time_by_committee_size() {
+             PqPair::EcdsaMlDsa65 => "mldsa65",
+             PqPair::EcdsaFalcon512 => "falcon512",
+             PqPair::EcdsaFalcon1024 => "falcon1024",
++            PqPair::EcdsaSlhDsa128s => "slhdsa128s",
+         };
+         let n = *n;
+         let who = &net.who[..n];
+diff --git a/crates/xone-node/src/services/mod.rs b/crates/xone-node/src/services/mod.rs
+index 3905af1..34216a2 100644
+--- a/crates/xone-node/src/services/mod.rs
++++ b/crates/xone-node/src/services/mod.rs
+@@ -459,8 +459,8 @@ fn pq_limits_plan(
+ 
+ /// A `pq_devnet` chain spec in a `pq-devnet` build serves and accepts hybrid certificates of the
+ /// item of [`pq_limits_plan`] of up to its V2 masternode count; otherwise every limit stays
+-/// classical.
+-fn activate_pq_limits(spec: &xone_chainspec::ChainSpec) -> Result<(), String> {
++/// classical. A command that opens the chain without a node (`xone import`) calls it too.
++pub fn activate_pq_limits(spec: &xone_chainspec::ChainSpec) -> Result<(), String> {
+     #[cfg(feature = "pq-devnet")]
+     if let Some((item, signers, from)) = pq_limits_plan(spec)? {
+         xone_primitives::pq_limits::activate_with(item, signers);
 diff --git a/crates/xone-pq-profile/Cargo.toml b/crates/xone-pq-profile/Cargo.toml
 index 6ff3385..c9b97be 100644
 --- a/crates/xone-pq-profile/Cargo.toml

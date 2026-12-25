@@ -67,3 +67,5 @@ b $ME 0x385; b $RPC 0x385       # block 901, the first with hash-based signature
 ```
 
 For test funds, see "Test funds" in [`README.md`](README.md).
+
+Test results and measurements: [`RESULTS.md`](RESULTS.md).
