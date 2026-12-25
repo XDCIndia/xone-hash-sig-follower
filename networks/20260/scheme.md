@@ -3,14 +3,14 @@
 | Item | Value |
 |---|---|
 | Chain id | 20260 |
-| Block 0 hash | `0xa4cae48cec04a9b2f3195f33f466d65b5161229a32e816006687a88b88445176` |
+| Block 0 hash | `0x5c29c24627cd7957f6d75e3fd5b5d567988b462c22dbb412af9af2aa894f8a66` |
 | Genesis | [`genesis.json`](genesis.json) |
 | Bootnode | [`bootnodes.txt`](bootnodes.txt) |
 | RPC | [`rpc.txt`](rpc.txt) (read-only use; send your transactions through your own node) |
-| Faucet address | `0x2862E0C4656830b6bAEd652ac41ef216FB54B3df` (key held by the owner) |
+| Faucet address | `0x1b86cc29007a06192ceafce4bc2654998f21f5ce` (key held by the owner) |
 | Consensus | XDPoS. V1 from block 0, V2 from block 900. Period 2 s, epoch 900, gap 450 |
 | Masternodes | 4 (the key rows below) |
-| Started | 2026-12-19 (UTC) |
+| Started | 2026-12-25 (UTC), new keys and genesis |
 
 ## Signature
 
@@ -63,13 +63,13 @@ Each row holds the masternode address, its leaf range, its leanXMSS-160 public k
 
 | # | Address | Leaves |
 |---|---|---|
-| 1 | `0xb36a9db79d371ba72ddb19ff7c3939ab3ae93500` | 1 to 4,200,000 |
-| 2 | `0x341f77c1dd397573176c81ae3d025f41a8db2ef2` | 1 to 4,200,000 |
-| 3 | `0xd3bfe4758723b2f41d7326c963e1fb96d1cff347` | 1 to 4,200,000 |
-| 4 | `0x696690086e79ebc319f79dda3d3fa3b321914ea7` | 1 to 4,200,000 |
+| 1 | `0x8425321db7c2950e60c523ec219363f61c7e8957` | 1 to 4,200,000 |
+| 2 | `0xcc758d3791f98ed4e471560c53d5d5843072d5b9` | 1 to 4,200,000 |
+| 3 | `0x5a5795d02303fdca144154aaecbf967335a3d7e7` | 1 to 4,200,000 |
+| 4 | `0xae535577395d89911176bfba46da73c472863d04` | 1 to 4,200,000 |
 
 Other fields of the profile row: `timeoutForm` = `roundOnly`, `switchCommittee` = `headView`, `rosterCheck` = `setOnly`, `missingInputs` = `pendingNotCounted`.
 
 ## Reach
 
-The bootnode and the RPC are on the owner's Tailscale network (`100.74.163.19`). Ask the owner for access.
+The bootnode and the RPC are on the owner's Tailscale network (`100.76.192.104`). To get access and join, follow [`../JOIN.md`](../JOIN.md).
