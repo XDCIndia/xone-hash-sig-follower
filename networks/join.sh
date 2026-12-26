@@ -3,7 +3,7 @@
 #   networks/join.sh start [id...]   build if needed, then start (default: 20252 20258 20260)
 #   networks/join.sh check [id...]   compare your node with the network
 #   networks/join.sh stop  [id...]   stop your nodes (the data stays; start continues from it)
-# Data, logs and the build go to $WORK (default ~/xone-join). The host must reach the RPC over Tailscale: see JOIN.md.
+# Data, logs and the build go to $WORK (default ~/xone-join). The RPC is public; the bootnode needs Tailscale: see JOIN.md.
 set -euo pipefail
 REV=3b0d83e5ee6e5549d37948f1e050d91688883c49
 here=$(cd "$(dirname "$0")" && pwd); WORK=${WORK:-$HOME/xone-join}; X=$WORK/xone-rs/target/release/xone
@@ -23,7 +23,9 @@ build() {
 case $cmd in
 start) build
   for id in "${ids[@]}"; do net=$here/$id; n=$((id % 1000)); r=$(cat "$net/rpc.txt")
-    [ "$(head_of "$r")" -ge 0 ] || { echo "$id: cannot reach $r. Is Tailscale connected, and was the host shared with you?"; exit 1; }
+    [ "$(head_of "$r")" -ge 0 ] || { echo "$id: cannot reach $r"; exit 1; }
+    bn=$(sed 's/.*@//;q' "$net/bootnodes.txt")
+    ! command -v nc >/dev/null || nc -z -w 8 "${bn%:*}" "${bn##*:}" >/dev/null 2>&1 || { echo "$id: cannot reach the bootnode $bn. Is Tailscale connected, and was the host shared with you?"; exit 1; }
     if [ -f "$WORK/$id.pid" ] && kill -0 "$(cat "$WORK/$id.pid")" 2>/dev/null; then echo "$id: already running"; continue; fi
     extra=(); [ -z "${STATS_NAME:-}" ] || extra=(--ethstats "$STATS_NAME-$id:public@stats.xdcindia.com:443")
     nohup "$X" --override.genesis "$net/genesis.json" --networkid "$id" --bootnodes "$(cat "$net/bootnodes.txt")" \

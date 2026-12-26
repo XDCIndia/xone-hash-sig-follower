@@ -18,7 +18,7 @@ For each network, the folder `<id>/` holds:
 - `genesis.json`: the exact genesis. Its block 0 hash must be equal to `genesis-hash.txt`.
 - `genesis-hash.txt`: the block 0 hash.
 - `bootnodes.txt`: one enode URL on each line.
-- `rpc.txt`: the read RPC URL, to compare `hash` and `stateRoot`.
+- `rpc.txt`: the read RPC URL, to compare `hash` and `stateRoot`. It is public; the bootnodes are not (see [`JOIN.md`](JOIN.md)).
 - `scheme.md`: the scheme parameters, the byte layout of the seal and of the vote, the signed message, and where the public keys are.
 
 ## Test funds (txdc)

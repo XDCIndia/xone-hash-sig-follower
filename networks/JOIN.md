@@ -4,7 +4,19 @@ You run a full node that checks every block, including every hash-based signatur
 
 ## 1. Get access
 
-The bootnodes and RPCs are on a private Tailscale network. No port is open to the public internet.
+**Reading blocks needs no access.** The RPC of each network's follower is public over HTTPS, so you can write and test verifiers against real blocks now:
+
+| Network | Public RPC |
+|---|---|
+| 20252 | `https://xones-mac-mini.tail9b1caf.ts.net:8443/20252` |
+| 20258 | `https://xones-mac-mini.tail9b1caf.ts.net:8443/20258` |
+| 20260 | `https://xones-mac-mini.tail9b1caf.ts.net:8443/20260` |
+
+```sh
+curl -s -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"eth_getBlockByNumber","params":["0x385",false]}' https://xones-mac-mini.tail9b1caf.ts.net:8443/20252
+```
+
+**Syncing a node needs access.** The bootnodes are on a private Tailscale network:
 
 1. Install [Tailscale](https://tailscale.com/download) and sign in with your own account.
 2. Open an issue in this repository named `Access: <your name>` and say how the owner can reach you privately. The owner sends you a **share link** for the host `100.76.192.104`. Never post a share link in an issue.

@@ -72,4 +72,4 @@ Other fields of the profile row: `timeoutForm` = `roundOnly`, `switchCommittee` 
 
 ## Reach
 
-The bootnode and the RPC are on the owner's Tailscale network (`100.76.192.104`). To get access and join, follow [`../JOIN.md`](../JOIN.md).
+The RPC is public. The bootnode is on the owner's Tailscale network (`100.76.192.104`). To get access and join, follow [`../JOIN.md`](../JOIN.md).
